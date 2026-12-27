@@ -1,73 +1,61 @@
 ---
-import Page from '../../components/Page.astro';
+import Guide from '../../components/Guide.astro';
+import Code from '../../components/Code.astro';
 import Example from '../../components/Example.astro';
+import Trace from '../../components/Trace.astro';
+
+const sections = {
+  search: 'Why drop Redis?',
+  install: 'Build the index',
+  privacy: 'Privacy and limits',
+};
 ---
-<Page
-  title="Sessidx · Search past coding sessions · Entwining"
-  description="Find a decision you made in another coding agent. Search local session history on your Mac and open the conversation at the line that explains it."
+<Guide
+  description="Search local agent history on your Mac with Sessidx. Open a sample Claude Code conversation at the line that explains a switch from Redis to SQLite."
+  sections={sections}
 >
-  <section class="hero">
-    <div>
-      <div class="product">Sessidx</div>
-      <h1>Why did we <em>drop Redis?</em></h1>
-      <p>You remember talking it over in Claude Code. Now you’re in Codex. Sessidx lets either agent search past sessions on your Mac and open the conversation where you decided.</p>
-      <div class="actions">
-        <a class="button" href="https://github.com/Entwining/sessidx/blob/main/docs/install.md">Install Sessidx <span aria-hidden="true">↗</span></a>
-        <a href="/sessidx/find-a-decision/">Read the guide <span aria-hidden="true">→</span></a>
-      </div>
-    </div>
+  <p slot="intro">You remember talking it over with Claude Code. Now you’re in Codex. Sessidx lets either agent search the conversations on your Mac and open the message that explains a change.</p>
 
-    <Example label="Sample search for Redis and SQLite">
-      <div class="record visible" data-status="1 session" data-next="Open line 2 →">
-        <div class="eyebrow">Claude Code · Sep 14, 2026</div>
-        <h2>Replace <mark>Redis</mark> session cache with <mark>SQLite</mark></h2>
-        <p>Line 6 · Commit result</p>
-        <p>Line 2 · Why the cache changed</p>
+  <Fragment slot="search">
+    <p>A commit records the switch to SQLite. Open line 2 to see the assumption behind it.</p>
+    <Example label="Search excerpts">
+      <a slot="source" href="https://github.com/Entwining/sessidx#find-the-conversation">Sample session</a>
+      <div data-status="1 session · 3 hits" data-next="Open line 2 →">
+        <Trace>
+          <dt>Search <span>Claude Code</span></dt>
+          <dd><code>sessidx search '<mark>Redis SQLite</mark>'</code></dd>
+          <dt>Result of Bash <span>Line 6</span></dt>
+          <dd>[main 9f3e2a1] Replace Redis session cache with SQLite</dd>
+          <dt>Call of Bash <span>Line 5</span></dt>
+          <dd><code>git commit -m 'Replace Redis session cache with SQLite'</code></dd>
+          <dt>Assistant <span>Line 2</span></dt>
+          <dd>Decision: switch the session cache from Redis to SQLite with WAL, because…</dd>
+        </Trace>
       </div>
-      <div class="record" data-status="1 session" data-next="Back to result ↺">
-        <div class="eyebrow">Claude Code · Line 2</div>
-        <h2>The app ran on <mark>one host.</mark></h2>
-        <p>Redis kept timing out under load. Claude chose SQLite with write-ahead logging to remove a point of failure.</p>
+      <div data-status="Lines 1–3" data-next="Back to search ↺">
+        <Trace>
+          <dt>User <span>Line 1</span></dt>
+          <dd>The cache layer keeps timing out under load. Should we keep Redis?</dd>
+          <dt>Assistant <span>Line 2</span></dt>
+          <dd>Decision: switch the session cache from Redis to SQLite with WAL, because the deployment is <mark>single-host</mark> and Redis adds an extra failure point.</dd>
+          <dt>Call of Bash <span>Line 3</span></dt>
+          <dd><code>rg -n redis src/cache</code></dd>
+        </Trace>
       </div>
-      <Fragment slot="caption">Adapted from the <a href="https://github.com/Entwining/sessidx#find-the-conversation">sample search in Sessidx ↗</a></Fragment>
     </Example>
-  </section>
+    <p>Would you still make that choice with a second server? <a href="/sessidx/find-a-decision/">Trace the commit back to the decision</a> and look for any later change of plan.</p>
+  </Fragment>
 
-  <section class="story">
-    <div>
-      <span class="eyebrow">Guide</span>
-      <h2><a href="/sessidx/find-a-decision/">Trace a commit back to <span>the decision →</span></a></h2>
-    </div>
-    <div>
-      <p>The commit tells you what changed. Look a few lines earlier for the constraint that mattered at the time. Would you still make the same choice on a second host?</p>
-      <p>Start on the Apple Silicon Mac where you had the conversation. Sessidx <a href="https://github.com/Entwining/sessidx/blob/main/docs/cli.md#sources-and-database">reads logs from several agents</a>, including Claude Code, Codex and Pi.</p>
-    </div>
-  </section>
-  <section class="story">
-    <h2>Who can read the results?</h2>
-    <p>Sessidx searches locally. Anything an agent reads can become part of its chat. Treat the index like the logs themselves, since <a href="https://github.com/Entwining/sessidx#privacy-and-limits">redaction can miss sensitive text</a>.</p>
-  </section>
-  <section class="story">
-    <h2>Which tool calls failed?</h2>
-    <p>For a pattern across many sessions, ask your agent to <a href="https://github.com/Entwining/sessidx#count-what-your-agents-do">count failed calls by agent</a>. Sessidx reports calls with no recorded outcome separately so you can tell how much of the picture you have.</p>
-  </section>
-</Page>
+  <Fragment slot="install">
+    <p>Start on the Apple silicon Mac where you worked. <a href="https://github.com/Entwining/sessidx/blob/main/docs/install.md">Install Sessidx</a> with Homebrew, then index the local history. The first run can take several minutes.</p>
+    <Code>brew install entwining/tap/sessidx</Code>
+    <Code>sessidx index</Code>
+    <p>Search for a pair of names you remember. Sessidx checks for new conversations each time you search.</p>
+    <Code>sessidx search '<mark>Redis SQLite</mark>'</Code>
+    <p>To let your agent do the lookup, <a href="https://github.com/Entwining/sessidx#install">link the skill</a> and open a new session. You can also ask it to <a href="https://github.com/Entwining/sessidx#count-what-your-agents-do">count failed tool calls</a> across sessions.</p>
+  </Fragment>
 
-<style>
-  .record {
-    background: var(--wash);
-    padding: clamp(1.375rem, 3vw, 2.5rem);
-    border-top: .45rem solid var(--blue);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-  .record h2 { margin-block: 1.7rem; line-height: 1.18; }
-  mark { background: #ffda87; color: #152137; }
-  .record p {
-    font-size: 1rem;
-    line-height: 1.5;
-    border-top: 1px solid var(--line);
-    padding-block: .5rem;
-  }
-</style>
+  <Fragment slot="privacy">
+    <p>Sessidx searches <a href="https://github.com/Entwining/sessidx/blob/main/docs/cli.md#sources-and-database">logs on this Mac</a>. Anything an agent reads becomes part of its conversation. Keep the index as private as the logs, since <a href="https://github.com/Entwining/sessidx#privacy-and-limits">redaction can miss sensitive text</a>.</p>
+  </Fragment>
+</Guide>

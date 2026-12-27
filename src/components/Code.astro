@@ -2,32 +2,27 @@
 import { Code } from 'astro:components';
 
 interface Props {
-  lang: 'js' | 'sh';
-  code: string;
   file?: string;
+  code?: string;
 }
 
-const { file, ...snippet } = Astro.props;
+const { file, code } = Astro.props;
 ---
 <div class="snippet">
-  {file && (
-    <div class="file">
-      <code>{file}</code>
-      <button hidden aria-live="polite">Copy</button>
-    </div>
-  )}
-  <Code
-    {...snippet}
-    themes={{ light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }}
-    defaultColor={false}
-    wrap
-  />
+  <div class="file">
+    <span>{file ?? 'Shell'}</span>
+    <button hidden aria-live="polite">Copy</button>
+  </div>
+  {code
+    ? <Code code={code} lang="js" theme="css-variables" wrap />
+    : <pre><code><slot /></code></pre>}
 </div>
 
 <script>
-  if (navigator.clipboard) {
+  if (navigator.clipboard?.writeText) {
     for (const button of document.querySelectorAll<HTMLButtonElement>('.file button')) {
       const code = button.closest('.snippet')!.querySelector('pre')!;
+      let reset: number;
       button.hidden = false;
       button.onclick = async () => {
         try {
@@ -36,7 +31,8 @@ const { file, ...snippet } = Astro.props;
         } catch {
           button.textContent = 'Copy failed';
         }
-        setTimeout(() => button.textContent = 'Copy', 2000);
+        clearTimeout(reset);
+        reset = window.setTimeout(() => button.textContent = 'Copy', 2000);
       };
     }
   }
@@ -44,25 +40,34 @@ const { file, ...snippet } = Astro.props;
 
 <style>
   .snippet {
-    margin-top: 1.1rem;
+    --astro-code-background: transparent;
+    --astro-code-foreground: var(--ink);
+    --astro-code-token-keyword: var(--accent);
+    --astro-code-token-string: light-dark(#406034, #c3d9ac);
+    --astro-code-token-string-expression: var(--astro-code-token-string);
+    --astro-code-token-function: var(--ink);
+    --astro-code-token-constant: var(--accent);
+    --astro-code-token-punctuation: var(--body);
+    margin-top: 1rem;
+    padding-inline: 1rem;
     background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
   }
   .file {
-    padding-inline: 1.125rem;
+    font-size: .875rem;
+    color: var(--muted);
     display: flex;
     align-items: center;
     justify-content: space-between;
     min-height: 44px;
-    border-bottom: 1px solid var(--line);
   }
-  button { color: var(--blue); font-size: .9rem; font-weight: 550; min-height: 44px; }
-  .snippet :global(pre) {
-    color: var(--ink);
+  button { color: var(--ink); font-weight: 530; min-width: 44px; min-height: 44px; }
+  button:hover { text-decoration: underline; }
+  pre {
+    font-size: .90625rem;
     line-height: 1.65;
-    padding: 1.125rem;
-    overflow-wrap: anywhere;
+    padding-bottom: 1rem;
+    white-space: pre-wrap;
+    text-wrap: balance;
   }
-  .snippet :global(pre span) { color: light-dark(var(--shiki-light), var(--shiki-dark)); }
+  pre :global(.option) { white-space: nowrap; }
 </style>

@@ -1,35 +1,49 @@
 ---
 import Page from './Page.astro';
+import { github, projects } from '../projects';
 
 interface Props {
-  product: string;
-  title: string;
+  title?: string;
   description: string;
   sections: Record<string, string>;
 }
 
-const { product, title, description, sections } = Astro.props;
-const url = '/' + product.toLowerCase() + '/';
+const { title, description, sections } = Astro.props;
+const [, slug] = Astro.url.pathname.split('/');
+const product = projects.find(({ id }) => id === slug)!;
+const url = '/' + product.id + '/';
+const entries = Object.entries(sections);
 ---
-<Page title={title + ' · ' + product + ' · Entwining'} description={description}>
+<Page title={[title, product.name, 'Entwining'].filter(Boolean).join(' · ')} description={description} product={product}>
   <div class="reading">
-    <aside>
-      <a class="product" href={url}>{product}</a>
-      <nav aria-label="On this page">
-        {Object.entries(sections).map(([id, heading]) => <a href={'#' + id}>{heading}</a>)}
-      </nav>
-    </aside>
+    <nav aria-label="Project guides">
+      {projects.map(project => (
+        <div class:list={{ active: product === project }}>
+          <a href={'/' + project.id + '/'} aria-current={product === project && !title ? 'page' : undefined}>{project.name}</a>
+          {product === project && (
+            <div class="tree">
+              {title && <a href={url + project.path} aria-current="page">{title}</a>}
+              {entries.map(([id, heading]) => <a href={'#' + id}>{heading}</a>)}
+              {!title && !project.path.startsWith('#') && <a href={url + project.path}>{project.task}</a>}
+            </div>
+          )}
+        </div>
+      ))}
+    </nav>
     <article>
-      <div class="eyebrow">{product} guide</div>
-      <h1>{title}</h1>
+      {title && <a class="parent" href={url}>{product.name}</a>}
+      <h1>{title ?? product.name}</h1>
       <slot name="intro" />
-      {Object.entries(sections).map(([id, heading]) => (
+      {entries.map(([id, heading]) => (
         <section id={id}>
           <h2><a href={'#' + id}>{heading}</a></h2>
           <slot name={id} />
         </section>
       ))}
-      <a class="text-link" href={url}>← Back to {product}</a>
+      <div class="end">
+        {title && <a href={url}>← {product.name}</a>}
+        <a href={github + '/' + product.id}>{product.name} on GitHub</a>
+      </div>
     </article>
   </div>
 </Page>
@@ -37,34 +51,43 @@ const url = '/' + product.toLowerCase() + '/';
 <style>
   .reading {
     display: grid;
-    grid-template-columns: minmax(12rem, 1fr) minmax(0, 40rem) minmax(0, .65fr);
+    grid-template-columns: 19% minmax(0, 40rem);
+    column-gap: 5%;
     align-items: start;
-    gap: 4%;
-    padding-block: 4.5rem;
+    padding-block: 3rem 4rem;
   }
-  aside { position: sticky; top: 2rem; }
-  aside a, h2 a { text-decoration: none; }
-  aside a:hover, h2 a:hover { text-decoration: underline; }
-  nav { margin-top: 1.25rem; color: var(--muted); display: grid; gap: 0; }
-  nav a { padding: .65rem 0 .65rem 1rem; border-left: 1px solid var(--line); }
-  nav a:hover { border-color: var(--blue); }
-  h1 { margin-block: 1.4rem; font-size: clamp(2.65rem, 5vw, 3.65rem); }
-  section { margin-top: 2.75rem; scroll-margin-top: 2rem; }
-  h2 { font-size: 2rem; }
-  article :global(p), article :global(blockquote) { margin-top: 1.1rem; }
-  article :global(blockquote) {
-    padding: 1rem 1.5rem;
-    border-left: 3px solid var(--blue);
-    background: var(--wash);
+  nav { font-size: .9375rem; line-height: 1.35; }
+  @media (min-height: 36rem) {
+    nav { position: sticky; top: 2rem; }
   }
-  article :global(code) { font-family: var(--mono); font-size: .9375rem; }
-  article :global(p code) { color: var(--ink); background: var(--wash); padding: .125em .25em; }
-  .text-link { display: inline-block; margin-top: 3rem; font-weight: 550; }
-  @media (max-width: 1000px) {
-    .reading { grid-template-columns: minmax(11rem, 1fr) minmax(0, 40rem); }
+  nav a { display: block; padding-block: .5rem; }
+  nav [aria-current] { color: var(--ink); font-weight: 620; }
+  nav [aria-current]::before {
+    content: '';
+    position: absolute;
+    height: 1.3em;
+    margin-left: -.8rem;
+    border-left: 3px solid var(--coral);
   }
-  @media (max-width: 760px) {
-    .reading { padding-block: 2.5rem; display: block; }
-    aside { display: none; }
+  .tree { margin: .15rem 0 .6rem .25rem; font-size: .875rem; color: var(--muted); }
+  .tree a { padding: .425rem 0 .425rem 1rem; border-left: 1px solid var(--line); }
+  .tree [aria-current]::before { margin-left: -1.125rem; }
+  .parent { display: inline-block; font-size: .9375rem; margin-bottom: .65rem; }
+  section { margin-top: 2.25rem; scroll-margin-top: 2rem; }
+  h2 a { text-decoration: none; }
+  section:target h2 { color: var(--accent); }
+  article :global(p), article :global(blockquote) { margin-top: .9rem; font-size: 1.0625rem; }
+  article > :global(p:first-of-type) { font-size: 1.1875rem; line-height: 1.5; letter-spacing: -.01em; }
+  article :global(blockquote) { padding-left: 1.25rem; border-left: 2px solid var(--coral); }
+  article :global(p code) { color: var(--ink); background: var(--panel); padding: .05em .2em; font-size: .88em; }
+  .end { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-top: 2.5rem; font-size: .9375rem; }
+  @media (max-width: 54rem) {
+    .reading { display: block; padding-block: 0 2.5rem; }
+    nav { position: static; margin-bottom: 1.5rem; }
+    nav > div:not(.active), nav > div > a, .tree [aria-current] { display: none; }
+    .tree { display: flex; flex-wrap: wrap; gap: 0 1.125rem; margin: 0; padding-block: .4rem; border-bottom: 1px solid var(--line); }
+    .tree a { padding: .5rem 0; border: 0; }
+    article :global(p), article :global(blockquote) { font-size: 1rem; }
+    article > :global(p:first-of-type) { font-size: 1.125rem; }
   }
 </style>

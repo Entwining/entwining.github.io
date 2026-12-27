@@ -1,82 +1,82 @@
 ---
-import Page from '../../components/Page.astro';
+import Guide from '../../components/Guide.astro';
+import Code from '../../components/Code.astro';
 import Example from '../../components/Example.astro';
+import Trace from '../../components/Trace.astro';
+import { nextPage } from '../../examples/gallery.mjs';
+
+const photos = [1, 2, 3, 4];
+const size = 2;
+const next = nextPage(photos, 1, size);
+if (next === null) throw new Error('The gallery exercise must reproduce the extra page.');
+const count = photos.slice(next * size, (next + 1) * size).length;
+
+const sections = {
+  gallery: 'The empty page',
+  install: 'Set up Rexume',
+  panes: 'Taking over a pane',
+};
 ---
-<Page
-  title="Rexume · Run your agents from one chat · Entwining"
-  description="Ask Claude Code to split a bug between Codex and Pi in Rex. Step into either pane or get the fix and test results in your original conversation."
+<Guide
+  description="Ask Claude Code to split a gallery bug between Codex and Pi in Rex. Get the fix and test results back in the chat where you started."
+  sections={sections}
 >
-  <section class="hero">
-    <div>
-      <div class="product">Rexume</div>
-      <h1>Run your agents <em>from one chat.</em></h1>
-      <p>Ask Claude Code to fix a gallery bug with Codex and Pi. Rexume gives each worker a pane in the <a href="https://www.superlogical.com/rex">Rex terminal</a> and brings their answers back to Claude. You can step into either pane.</p>
-      <div class="actions">
-        <a class="button" href="https://github.com/Entwining/rexume/blob/main/docs/setup.md">Install Rexume <span aria-hidden="true">↗</span></a>
-        <a href="/rexume/first-task/">Read the guide <span aria-hidden="true">→</span></a>
-      </div>
-    </div>
+  <p slot="intro">Stay in Claude Code while Codex investigates a bug and Pi writes a failing test. Rexume gives each agent its own pane in <a href="https://www.superlogical.com/rex/docs/what-is-rex">the Rex terminal</a> and brings both answers back to Claude.</p>
 
-    <Example label="The empty page bug">
-      <div class="visible" data-status="4 of 4 photos" data-next="Next →">
-        <img src="/gallery.svg" width="648" height="408" alt="Four prints of a mountain lake, a sailboat, green hills and a lighthouse fill the gallery." />
+  <Fragment slot="gallery">
+    <p>Four photos fill two pages. Both tests pass. What happens if you click Next on the last page?</p>
+    <Example label="Gallery excerpts">
+      <a slot="source" href="https://github.com/Entwining/rexume/issues/87">Recording</a>
+      <div data-status="Page 2 · Photos 3–4 of 4" data-next="Next →">
+        <Trace>
+          <dt>To Claude Code <span>00:02</span></dt>
+          <dd>Next sometimes opens a blank page.<br />Use Rexume to have Codex find the cause while Pi writes a failing test.<br />Fix the bug, then ask the same Pi session to rerun the test.</dd>
+          <dt>Claude Code <span>00:07</span></dt>
+          <dd>I'm starting <mark>Codex</mark> on the diagnosis and <mark>Pi</mark> on a failing test now.</dd>
+        </Trace>
       </div>
-      <div class="scene" data-next="See both findings →">
-        <div class="eyebrow">Page 2 &nbsp; / &nbsp; 0 photos</div>
-        <h2>There’s nothing here.</h2>
-        <p>Both tests passed. Claude asks Codex to trace the bug and Pi to write a test.</p>
+      <div data-status="Failing test" data-next="See the fix →">
+        <Trace>
+          <dt>Page {next + 1} <span>Gallery</span></dt>
+          <dd><mark>{count} photos</mark> · <code>nextPage(photos, 1, 2)</code> returned {next}.</dd>
+          <dt>Pi · gallery.test.mjs <span>00:12</span></dt>
+          <dd><code>const next = nextPage(photos, 1, 2);<br />assert.equal(next, null);</code></dd>
+          <dt>Claude Code <span>00:17</span></dt>
+          <dd>Codex traced the empty-page bug to the Next check using <mark>&lt;=</mark> instead of <mark>&lt;</mark>…</dd>
+        </Trace>
       </div>
-      <div class="scene" data-next="Back to Claude →">
-        <div class="eyebrow">Codex · Diagnosis</div>
-        <p>A full page always gets a Next button, even with no fifth photo.</p>
-        <div class="eyebrow">Pi · Failing test</div>
-        <p>With exactly four photos, Next should be gone. It’s still there.</p>
+      <div data-status="Same Pi session" data-next="Back to Claude →">
+        <Trace>
+          <dt>Claude Code · gallery.mjs <span>00:17</span></dt>
+          <dd>
+            <del>- return next &lt;= photos.length ? index + 1 : null;</del>
+            <ins>+ return next &lt; photos.length ? index + 1 : null;</ins>
+          </dd>
+          <dt>Pi <span>00:24</span></dt>
+          <dd>The unchanged suite now passes: 3 tests, 3 passed, 0 failed. On the last full page Next returns null instead of an index with no photos, so it no longer opens a blank page.</dd>
+        </Trace>
       </div>
-      <div class="scene" data-next="Replay ↺">
-        <div class="eyebrow">Back in Claude Code</div>
-        <h2>All three tests pass.</h2>
-        <p>Claude changes one line to check for more photos. The same Pi session reruns the tests and reports back.</p>
+      <div data-status="Original chat" data-next="Replay ↺">
+        <Trace>
+          <dt>Claude Code <span>00:27</span></dt>
+          <dd>The same Pi session reran its test after the fix and reports <mark>all 3 tests passing</mark>. I also ran the tests myself and got the same result. Codex's and Pi's tabs are still open.</dd>
+        </Trace>
       </div>
-      <Fragment slot="caption">Gallery walkthrough · <a href="https://github.com/Entwining/rexume/issues/87">Watch the original fix ↗</a></Fragment>
     </Example>
-  </section>
+    <p><a href="/rexume/first-task/">Try the bug with two small files</a>. You can watch Pi’s test fail, then ask the same session to check Claude’s fix.</p>
+  </Fragment>
 
-  <section class="story">
-    <div>
-      <span class="eyebrow">Guide</span>
-      <h2><a href="/rexume/first-task/">Give two agents the <span>same bug →</span></a></h2>
-    </div>
-    <div>
-      <p>Keep the test pane open so you can watch the new test fail. Then ask Claude to make the fix and send it back to the same tester.</p>
-      <p>Rexume runs on the Mac or Linux machine hosting your Rex server. Check the <a href="https://github.com/Entwining/rexume#install">setup for your agents</a> before you start.</p>
-    </div>
-  </section>
-  <section class="story">
-    <h2>What else can I hand off?</h2>
-    <p>Have Pi draft a release announcement and Codex challenge the claims. Ask Claude to send the feedback to Pi and bring you the revision.</p>
-  </section>
-  <section class="story">
-    <h2>What if Rex restarts?</h2>
-    <p>When the Rex server restarts, Rexume can <a href="https://github.com/Entwining/rexume/blob/main/docs/usage.md#after-a-restart">reopen conversations in their panes</a>. A shutdown or logout can stop some agents too early for that to work.</p>
-  </section>
-</Page>
+  <Fragment slot="install">
+    <p>Set up your agents on the machine running Rex Server. <a href="https://github.com/Entwining/rexume/blob/main/docs/setup.md#requirements">Check the requirements</a> before installing. On an Apple silicon Mac, use Homebrew. On Linux, <a href="https://github.com/Entwining/rexume/blob/main/docs/setup.md#linux">install the Linux release</a> instead.</p>
+    <Code>brew install entwining/tap/rexume</Code>
+    <p>On either system, the next command adds hooks, plugins, a skill and a background job. The <a href="https://github.com/Entwining/rexume/blob/main/docs/usage.md#claude-code-messages">Claude Code plugin</a> can treat a message from another session as a prompt from you.</p>
+    <Code>rexume install</Code>
+    <p>For Codex, <a href="https://github.com/Entwining/rexume/blob/main/docs/setup.md#codex">trust the hook and turn off the shared app-server</a>. Restart the agents. In Rex, try asking Claude Code for a review.</p>
+    <blockquote>Have Codex review my changes without editing them. Show me its pane.</blockquote>
+  </Fragment>
 
-<style>
-  img { display: block; width: 100%; height: auto; border-radius: 4px; }
-  .scene {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: clamp(1rem, 2.5vw, 2rem);
-    background: var(--wash);
-    gap: .9rem;
-  }
-  .scene p { font-size: 1rem; line-height: 1.55; }
-  .scene p + .eyebrow { border-top: 1px solid var(--line); padding-top: .9rem; }
-  @media (max-width: 900px) {
-    .scene { gap: .5rem; padding: .75rem; }
-    .scene p { font-size: .9375rem; line-height: 1.4; }
-    .scene p + .eyebrow { padding-top: .5rem; }
-    .scene h2 { font-size: 1.75rem; }
-  }
-</style>
+  <Fragment slot="panes">
+    <p>Ask Claude to <a href="https://github.com/Entwining/rexume/blob/main/docs/usage.md#hand-work-to-other-agents">keep the pane open</a> before you type in it. You can also send a follow-up through Claude.</p>
+    <p>After a Rex Server restart, Rexume can <a href="https://github.com/Entwining/rexume/blob/main/docs/usage.md#after-a-restart">reopen conversations in their panes</a>. A shutdown or logout can stop some agents too early for that to work.</p>
+  </Fragment>
+</Guide>

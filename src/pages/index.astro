@@ -1,38 +1,81 @@
 ---
 import Page from '../components/Page.astro';
+import { github, projects } from '../projects';
+
+const tools = [
+  ['Rex', 'Insert a selection into your next prompt as a Markdown quote.', 'rex-plugins', '#quote_selection'],
+  ['Pi', 'Choose extensions for fullscreen Pi, including one to quote selected text.', 'pi-extensions', '#install'],
+  ['Claude Code', 'Check which blocked calls preallow can approve without asking you.', 'claude-marketplace', '/blob/main/plugins/preallow/README.md#before-installing'],
+  ['Homebrew', 'Install any of the four tools on an Apple silicon Mac.', 'homebrew-tap', '#install-a-tool'],
+  ['Renovate', 'Group routine updates and merge them automatically once checks pass.', 'renovate-config', '#group-dependency-updates'],
+];
 ---
 <Page
   title="Entwining · Tools for working with coding agents"
-  description="Share a bug fix between coding agents in Rex with Rexume, or use Sessidx to find a decision in a past conversation on your Mac."
+  description="Explore Rexume, Sessidx, Agent Guard and Maskey. Work with agents in Rex, search past chats, check commands and pass credentials to a tool."
 >
-  <div class="hero">
-    <h1>Open source tools for working with <em>coding agents.</em></h1>
-    <img src="/viaduct.svg" alt="" width="640" height="354" />
-  </div>
-  <div class="paths">
-    <section>
-      <h2><a href="/rexume/">Rexume <span aria-hidden="true">→</span></a></h2>
-      <p>Stay in Claude Code while Codex tracks down a bug and Pi writes a failing test. Both work in their own Rex panes and report back to Claude.</p>
-      <a class="text-link" href="/rexume/first-task/">Try the gallery bug with two workers →</a>
+  {projects.map(({ id, name, summary, task, path }) => (
+    <section class="project" id={id}>
+      <div class="sentence">
+        <h2><a href={'/' + id + '/'}>{name}</a></h2>{' '}
+        <p>{summary}</p>
+      </div>
+      <a class="task" href={'/' + id + '/' + path}>{task}</a>
+      <a class="source" href={github + '/' + id} aria-label={name + ' on GitHub'}>GitHub</a>
     </section>
-    <section>
-      <h2><a href="/sessidx/">Sessidx <span aria-hidden="true">→</span></a></h2>
-      <p>Ask Codex why you dropped Redis last month. It can search past sessions on your Mac, even if you made the decision in Claude Code.</p>
-      <a class="text-link" href="/sessidx/find-a-decision/">Trace a commit back to the decision →</a>
-    </section>
-  </div>
+  ))}
+
+  <section id="tools">
+    <h2>Plugins, packages and presets</h2>
+    <dl>
+      {tools.map(([host, action, repo, fragment]) => (
+        <div>
+          <dt>{host}</dt>
+          <dd>{action}</dd>
+          <dd><a class="source" href={github + '/' + repo + fragment}>{repo}</a></dd>
+        </div>
+      ))}
+    </dl>
+  </section>
 </Page>
 
 <style>
-  img { width: 100%; height: auto; border-radius: 5px; }
-  .paths { display: grid; grid-template-columns: 1fr 1fr; gap: 6%; }
-  section { padding-block: 2.5rem 4rem; border-top: 1px solid var(--line); }
-  h2 a { text-decoration: none; }
-  h2 span { color: var(--blue); }
-  p { margin-block: 1rem 1.25rem; max-width: 46ch; }
-  .text-link { font-size: 1rem; font-weight: 500; }
-  @media (max-width: 760px) {
-    .paths { display: block; }
-    section { padding-block: 2rem; }
+  .project, dl div {
+    display: grid;
+    grid-template-columns: 20% 1fr 24% auto;
+    align-items: baseline;
+    gap: 0 3%;
+    border-bottom: 1px solid var(--line);
+  }
+  .project { padding-block: clamp(1.75rem, 2.4vw, 2rem); }
+  .sentence { display: contents; }
+  .project h2 { font-size: clamp(1.55rem, 2.6vw, 2rem); letter-spacing: -.035em; }
+  .project h2 a { text-decoration: none; }
+  .project p { max-width: 20rem; font-size: 1.1875rem; line-height: 1.4; letter-spacing: -.01em; text-wrap: balance; }
+  .task, .source { font-size: .9375rem; line-height: 1.45; width: fit-content; }
+  .source { white-space: nowrap; color: var(--muted); text-decoration: none; }
+  .source:hover, .project h2 a:hover { color: var(--accent); text-decoration: underline; }
+  #tools { padding-block: clamp(2.75rem, 5vw, 4rem) 3rem; }
+  #tools h2 { padding-bottom: 1rem; border-bottom: 1px solid var(--ink); }
+  dl div { grid-template-columns: 20% 1fr 20%; padding-block: 1rem; line-height: 1.5; }
+  dt { font-weight: 550; }
+  dd { color: var(--body); text-wrap: pretty; }
+  dd:last-child { justify-self: end; }
+  @media (max-width: 60rem) {
+    .project { grid-template-columns: 23% 1fr auto; row-gap: .6rem; }
+    .task { grid-column: 2; }
+    .project .source { grid-area: 1 / 3; }
+    .project p { font-size: 1.125rem; }
+    dl div { grid-template-columns: 23% 1fr auto; }
+  }
+  @media (max-width: 44rem) {
+    .project { grid-template-columns: 1fr auto; row-gap: 0; padding-block: 1rem .55rem; }
+    .sentence { display: block; grid-column: 1 / -1; text-wrap: pretty; }
+    .project h2, .project p { display: inline; font-size: clamp(1.125rem, 5.1vw, 1.1875rem); letter-spacing: -.014em; }
+    .project h2 { font-weight: 650; }
+    .task, .project .source { grid-area: auto; font-size: .875rem; padding-block: .55rem; }
+    dl div { grid-template-columns: 1fr auto; row-gap: .4rem; }
+    dd:first-of-type { grid-area: 2 / 1 / auto / -1; }
+    #tools h2 { font-size: 1.1875rem; }
   }
 </style>
