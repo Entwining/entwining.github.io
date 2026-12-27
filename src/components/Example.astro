@@ -42,23 +42,24 @@ interface Props {
 </script>
 
 <style>
-  figure { margin-top: 1rem; background: var(--panel); padding-inline: clamp(.875rem, 3vw, 1.375rem); }
+  figure { margin-top: 1rem; background: var(--panel); border: 1px solid var(--forest); }
+  figcaption, .slides, .controls { padding-inline: clamp(.875rem, 3vw, 1.375rem); }
   figcaption, .controls {
     display: flex;
     align-items: center;
     gap: .75rem;
     flex-wrap: wrap;
-    color: var(--muted);
     font-size: .875rem;
   }
-  figcaption { padding-block: .875rem; border-bottom: 1px solid var(--line); justify-content: space-between; }
-  strong { color: var(--ink); font-weight: 570; }
+  figcaption { padding-block: .75rem; color: var(--white); background: var(--forest); justify-content: space-between; }
+  figcaption :global(a) { color: inherit; text-decoration-color: var(--sage); outline-color: currentColor; }
+  strong { font-weight: 570; }
   .slides { padding-block: 1.125rem; display: grid; gap: 2rem; }
   .slides :global([data-next]) { min-width: 0; }
   .slides :global(.inactive) { visibility: hidden; }
   .slides:has(:global(.inactive)) > :global(*) { grid-area: 1/1; }
   .controls[hidden] { display: none; }
-  .controls { border-top: 1px solid var(--line); padding-block: .25rem; }
+  .controls { border-top: 1px solid var(--line); padding-block: .25rem; color: var(--muted); }
   button { font-weight: 560; min-height: 44px; color: var(--ink); }
   button:hover { text-decoration: underline; }
   .next { margin-left: auto; min-width: 8.5rem; text-align: right; color: var(--accent); }

@@ -32,7 +32,7 @@ const entries = Object.entries(sections);
     </nav>
     <article>
       {title && <a class="parent" href={url}>{product.name}</a>}
-      <h1>{title ?? product.name}</h1>
+      <h1 class:list={{ name: !title }}>{title ?? product.name}</h1>
       <slot name="intro" />
       {entries.map(([id, heading]) => (
         <section id={id}>
@@ -67,18 +67,20 @@ const entries = Object.entries(sections);
     position: absolute;
     height: 1.3em;
     margin-left: -.8rem;
-    border-left: 3px solid var(--coral);
+    border-left: 3px solid var(--accent);
   }
   .tree { margin: .15rem 0 .6rem .25rem; font-size: .875rem; color: var(--muted); }
   .tree a { padding: .425rem 0 .425rem 1rem; border-left: 1px solid var(--line); }
   .tree [aria-current]::before { margin-left: -1.125rem; }
-  .parent { display: inline-block; font-size: .9375rem; margin-bottom: .65rem; }
+  .parent { display: inline-block; font-size: .9375rem; margin-bottom: .65rem; color: var(--accent); }
+  .name { font-size: 1.625rem; font-weight: 680; color: var(--accent); }
   section { margin-top: 2.25rem; scroll-margin-top: 2rem; }
   h2 a { text-decoration: none; }
   section:target h2 { color: var(--accent); }
   article :global(p), article :global(blockquote) { margin-top: .9rem; font-size: 1.0625rem; }
-  article > :global(p:first-of-type) { font-size: 1.1875rem; line-height: 1.5; letter-spacing: -.01em; }
-  article :global(blockquote) { padding-left: 1.25rem; border-left: 2px solid var(--coral); }
+  article > :global(p:first-of-type) { font-size: 1.25rem; line-height: 1.5; letter-spacing: -.01em; }
+  article :global(blockquote) { position: relative; padding: 1rem 1.25rem 1.0625rem 2.5rem; }
+  article :global(blockquote::before) { position: absolute; left: 1.25rem; }
   article :global(p code) { color: var(--ink); background: var(--panel); padding: .05em .2em; font-size: .88em; }
   .end { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-top: 2.5rem; font-size: .9375rem; }
   @media (max-width: 54rem) {

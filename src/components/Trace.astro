@@ -3,7 +3,7 @@
 <style>
   .trace { color: var(--body); overflow-wrap: anywhere; line-height: 1.5; }
   .trace :global(dt) {
-    color: var(--ink);
+    color: var(--accent);
     font-size: .9375rem;
     font-weight: 610;
     display: flex;
@@ -16,7 +16,7 @@
   .trace :global(dd:not(:last-child)) { padding-bottom: .9rem; }
   .trace :global(code), .trace :global(ins), .trace :global(del) { font: 400 .875rem/1.6 var(--mono); }
   .trace :global(ins), .trace :global(del) { display: block; text-decoration: none; }
-  .trace :global(del) { color: var(--accent); }
+  .trace :global(del) { color: light-dark(#a5362a, #ffa193); }
   .trace :global(ins) { color: light-dark(#406034, #c3d9ac); }
   @media (max-width: 34rem) {
     .trace { font-size: .9375rem; }
