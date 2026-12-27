@@ -1,0 +1,68 @@
+---
+import { Code } from 'astro:components';
+
+interface Props {
+  lang: 'js' | 'sh';
+  code: string;
+  file?: string;
+}
+
+const { file, ...snippet } = Astro.props;
+---
+<div class="snippet">
+  {file && (
+    <div class="file">
+      <code>{file}</code>
+      <button hidden aria-live="polite">Copy</button>
+    </div>
+  )}
+  <Code
+    {...snippet}
+    themes={{ light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }}
+    defaultColor={false}
+    wrap
+  />
+</div>
+
+<script>
+  if (navigator.clipboard) {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('.file button')) {
+      const code = button.closest('.snippet')!.querySelector('pre')!;
+      button.hidden = false;
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          button.textContent = 'Copied';
+        } catch {
+          button.textContent = 'Copy failed';
+        }
+        setTimeout(() => button.textContent = 'Copy', 2000);
+      };
+    }
+  }
+</script>
+
+<style>
+  .snippet {
+    margin-top: 1.1rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .file {
+    padding-inline: 1.125rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    border-bottom: 1px solid var(--line);
+  }
+  button { color: var(--blue); font-size: .9rem; font-weight: 550; min-height: 44px; }
+  .snippet :global(pre) {
+    color: var(--ink);
+    line-height: 1.65;
+    padding: 1.125rem;
+    overflow-wrap: anywhere;
+  }
+  .snippet :global(pre span) { color: light-dark(var(--shiki-light), var(--shiki-dark)); }
+</style>

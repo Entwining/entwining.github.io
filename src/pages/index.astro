@@ -1,0 +1,38 @@
+---
+import Page from '../components/Page.astro';
+---
+<Page
+  title="Entwining · Tools for working with coding agents"
+  description="Share a bug fix between coding agents in Rex with Rexume, or use Sessidx to find a decision in a past conversation on your Mac."
+>
+  <div class="hero">
+    <h1>Open source tools for working with <em>coding agents.</em></h1>
+    <img src="/viaduct.svg" alt="" width="640" height="354" />
+  </div>
+  <div class="paths">
+    <section>
+      <h2><a href="/rexume/">Rexume <span aria-hidden="true">→</span></a></h2>
+      <p>Stay in Claude Code while Codex tracks down a bug and Pi writes a failing test. Both work in their own Rex panes and report back to Claude.</p>
+      <a class="text-link" href="/rexume/first-task/">Try the gallery bug with two workers →</a>
+    </section>
+    <section>
+      <h2><a href="/sessidx/">Sessidx <span aria-hidden="true">→</span></a></h2>
+      <p>Ask Codex why you dropped Redis last month. It can search past sessions on your Mac, even if you made the decision in Claude Code.</p>
+      <a class="text-link" href="/sessidx/find-a-decision/">Trace a commit back to the decision →</a>
+    </section>
+  </div>
+</Page>
+
+<style>
+  img { width: 100%; height: auto; border-radius: 5px; }
+  .paths { display: grid; grid-template-columns: 1fr 1fr; gap: 6%; }
+  section { padding-block: 2.5rem 4rem; border-top: 1px solid var(--line); }
+  h2 a { text-decoration: none; }
+  h2 span { color: var(--blue); }
+  p { margin-block: 1rem 1.25rem; max-width: 46ch; }
+  .text-link { font-size: 1rem; font-weight: 500; }
+  @media (max-width: 760px) {
+    .paths { display: block; }
+    section { padding-block: 2rem; }
+  }
+</style>

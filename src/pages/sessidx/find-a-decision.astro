@@ -1,0 +1,43 @@
+---
+import Guide from '../../components/Guide.astro';
+import Code from '../../components/Code.astro';
+
+const sections = {
+  search: 'Find the change',
+  read: 'Read the decision',
+  verify: 'Check what changed',
+};
+---
+<Guide
+  product="Sessidx"
+  title="Trace a commit back to the decision"
+  description="Search for two terms you remember, open the exact record with Sessidx and check whether the original constraint still applies."
+  sections={sections}
+>
+  <Fragment slot="intro">
+    <p>A commit replaced Redis with SQLite. You’re about to add a second application server. Before keeping the same cache, find out why the first server could do without Redis.</p>
+    <p>This example follows a <a href="https://github.com/Entwining/sessidx/tree/main/tests/fixtures/readme/claude">sample Claude Code conversation</a>. To try it on your own history, <a href="https://github.com/Entwining/sessidx/blob/main/docs/install.md">install Sessidx and build the index</a> on the Mac where you worked. Substitute a change you remember.</p>
+  </Fragment>
+
+  <Fragment slot="search">
+    <p>Start with the old and new names. They can appear in different messages in the same session. If you’re working with an agent, you can ask it to do the lookup.</p>
+    <blockquote>Use Sessidx to find when we switched from Redis to SQLite. Show me the original reason and the line that supports it.</blockquote>
+    <p>To follow the same trail in a shell, run this search.</p>
+    <Code lang="sh" code="sessidx search 'Redis SQLite'" />
+    <p>Read the first line. If it says <code>INCOMPLETE</code>, follow the recovery instruction there. If it says <code>more</code>, look for a suggested command with a higher <code>--limit</code> or advice on narrowing the search.</p>
+    <p>In the sample, line 6 records a successful commit. Line 5 is the command that made it. The explanation ranks third, at line 2.</p>
+  </Fragment>
+
+  <Fragment slot="read">
+    <p>Copy the entire reference beside the relevant excerpt, including the colon and line number. Replace <code>SESSION:LINE</code> below with that reference. The extra record on each side lets you check who raised the question.</p>
+    <Code lang="sh" code="sessidx show 'SESSION:LINE' --around 1" />
+    <p>On line 1, the user reports timeouts under load. On line 2, Claude explains that the app runs on one host and Redis adds a point of failure. The commit confirms the switch. The reasoning came from Claude, so don’t attribute it to the user.</p>
+  </Fragment>
+
+  <Fragment slot="verify">
+    <p>Search again for what might have changed since then. Try alternate terms if the team called the second host a replica.</p>
+    <Code lang="sh" code={`sessidx search 'SQLite (replica OR "second host")'`} />
+    <p>Check the later conversation against today’s deployment. If both servers now need the same sessions, the single-host assumption deserves another look. If the search turns up nothing, you still need to check how the app runs today.</p>
+    <p>When you know the answer is buried in a long command result, <a href="https://github.com/Entwining/sessidx/blob/main/docs/cli.md#grep">use <code>sessidx grep</code></a> to read past the portion indexed for search.</p>
+  </Fragment>
+</Guide>
