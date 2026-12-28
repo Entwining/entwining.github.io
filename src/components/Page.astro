@@ -1,22 +1,22 @@
 ---
 import '../style.css';
 import headingFont from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url';
-import { github, type projects } from '../projects';
+import { cards, github } from '../projects';
 
 interface Props {
   title: string;
   description: string;
-  product?: typeof projects[number];
+  product?: { id: string; name: string };
   markdown?: string;
 }
 
 const { title, description, product, markdown } = Astro.props;
 const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
 const repo = product ? github + '/' + product.id : github;
-const card = product?.card ?? 'https://github.com/user-attachments/assets/b1894833-a36b-4fe1-9c0a-7fab84a574f7';
-const imageAlt = product
-  ? product.name + ' ' + product.summary
-  : 'Entwining tools for coding agents. Rexume, Sessidx, Agent Guard and Maskey.';
+const card = (product && cards.get(product.id)) ?? {
+  url: 'https://github.com/user-attachments/assets/b1894833-a36b-4fe1-9c0a-7fab84a574f7',
+  alt: 'Entwining tools for coding agents. Rexume, Sessidx, Agent Guard and Maskey.',
+};
 ---
 
 <!doctype html>
@@ -37,10 +37,10 @@ const imageAlt = product
       <>
         <link rel="canonical" href={canonical} />
         <meta property="og:url" content={canonical} />
-        <meta property="og:image" content={card} />
+        <meta property="og:image" content={card.url} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content={imageAlt} />
+        <meta property="og:image:alt" content={card.alt} />
         <meta name="twitter:card" content="summary_large_image" />
       </>
     )}

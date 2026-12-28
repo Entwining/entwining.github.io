@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "refresh": "node scripts/refresh.mjs",
+    "test": "node --test --test-concurrency=1 src/*.test.mjs src/examples/*.test.mjs",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview"
@@ -11,5 +13,8 @@
     "@fontsource-variable/dm-sans": "6.0.0",
     "@fontsource-variable/jetbrains-mono": "6.0.1",
     "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "@octokit/rest": "22.0.1"
   }
 }
