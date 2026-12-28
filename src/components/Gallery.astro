@@ -1,0 +1,143 @@
+---
+import { nextPage as bug } from '../examples/gallery.mjs';
+import { nextPage as fix } from '../examples/gallery-fixed.mjs';
+
+const photos = [1, 2, 3, 4];
+const tests = [
+  { name: 'The first page links to the second', index: 0, size: 2, expected: 1 },
+  { name: 'A partial last page has no Next link', index: 1, size: 3, expected: null },
+  { name: 'A full last page has no Next link', index: 1, size: 2, expected: null },
+].map(({ name, index, size, expected }) => ({
+  name,
+  original: bug(photos, index, size) === expected ? 'Pass' : 'Fail',
+  corrected: fix(photos, index, size) === expected ? 'Pass' : 'Fail',
+}));
+---
+<div class="gallery">
+  <div class="viewer">
+    <p class="try">Keep clicking Next until the photos run out.</p>
+    <div class="stage">
+      <ol>{Array.from({ length: 8 }, (_, i) => <li hidden={i > 1}><span>Photo {i + 1}</span></li>)}</ol>
+      <p class="blank" hidden>No photos here</p>
+    </div>
+    <div class="bar">
+      <button class="back" aria-disabled="true">← Back</button>
+      <output>Page 1 of 2</output>
+      <button class="next">Next →</button>
+    </div>
+    <div class="settings">
+      <fieldset>
+        <legend>Show Next when</legend>
+        <label><input type="radio" name="check" value="bug" checked /><code>next &lt;= photos.length</code></label>
+        <label><input type="radio" name="check" value="fix" /><code>next &lt; photos.length</code></label>
+      </fieldset>
+      <label class="count">Photos
+        <select>{[4, 5, 8].map(count => <option>{count}</option>)}</select>
+      </label>
+    </div>
+  </div>
+  <ul>
+    {tests.map(({ name, original, corrected }) => (
+      <li data-bug={original} data-fix={corrected} class:list={{ failed: original === 'Fail' }}>
+        <b>{original}</b>
+        <span>{name}</span>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<script>
+  import { nextPage as bug } from '../examples/gallery.mjs';
+  import { nextPage as fix } from '../examples/gallery-fixed.mjs';
+
+  const size = 2;
+  const root = document.querySelector('.gallery')!;
+  const photos = [...root.querySelectorAll<HTMLElement>('ol li')];
+  const blank = root.querySelector<HTMLElement>('.blank')!;
+  const status = root.querySelector('output')!;
+  const back = root.querySelector<HTMLButtonElement>('.back')!;
+  const next = root.querySelector<HTMLButtonElement>('.next')!;
+  const count = root.querySelector('select')!;
+  const fixed = root.querySelector<HTMLInputElement>('[value="fix"]')!;
+  let index = 0;
+
+  function render() {
+    const nextPage = fixed.checked ? fix : bug;
+    const shown = photos.slice(0, Number(count.value));
+    const pages = Math.ceil(shown.length / size);
+    photos.forEach((photo, i) => photo.hidden = i >= shown.length || Math.floor(i / size) !== index);
+    blank.hidden = index < pages;
+    status.value = `Page ${index + 1} of ${pages}`;
+    back.setAttribute('aria-disabled', String(index === 0));
+    next.setAttribute('aria-disabled', String(nextPage(shown, index, size) === null));
+  }
+
+  function turn(button: HTMLButtonElement, step: number) {
+    button.onclick = () => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
+      index += step;
+      render();
+    };
+  }
+
+  function applySettings() {
+    const mode = fixed.checked ? 'fix' : 'bug';
+    for (const test of root.querySelectorAll<HTMLElement>('ul li')) {
+      const result = test.dataset[mode]!;
+      test.classList.toggle('failed', result === 'Fail');
+      test.querySelector('b')!.textContent = result;
+    }
+    index = Math.min(index, Math.ceil(Number(count.value) / size) - 1);
+    render();
+  }
+
+  turn(back, -1);
+  turn(next, 1);
+  root.querySelector<HTMLElement>('.settings')!.onchange = applySettings;
+  applySettings();
+</script>
+
+<style>
+  @media (scripting: none) { .viewer { display: none; } }
+  .try { padding: .875rem 1rem 0; color: var(--ink); }
+  .stage { padding: .75rem 1rem 0; }
+  ol, .blank { height: clamp(9rem, 32vw, 14rem); }
+  ol { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; padding: 0; list-style: none; }
+  .stage:has(.blank:not([hidden])) ol { display: none; }
+  ol li {
+    --sun: 24%;
+    --sky: #b9d3c4;
+    --glow: #f3e3b5;
+    display: flex;
+    align-items: end;
+    padding: .625rem .75rem;
+    border-radius: calc(var(--radius) - 2px);
+    color: #f6f3ec;
+    font-size: .875rem;
+    background:
+      radial-gradient(120% 70% at 20% 110%, #214b3c 60%, transparent 60.5%),
+      radial-gradient(110% 75% at 95% 108%, #4d7d66 60%, transparent 60.5%),
+      radial-gradient(circle at 68% var(--sun), var(--glow) 9%, transparent 9.5%),
+      var(--sky);
+  }
+  ol li:nth-child(4n + 2) { --sun: 14%; --sky: #a5c8cf; }
+  ol li:nth-child(4n + 3) { --sun: 36%; --sky: #dcab84; --glow: #fff0cf; }
+  ol li:nth-child(4n) { --sun: 20%; --sky: #26394a; --glow: #dfe5ea; }
+  .blank { display: grid; place-content: center; border: 1px dashed var(--muted); border-radius: calc(var(--radius) - 2px); color: var(--muted); }
+  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: .25rem 1rem; }
+  .bar output { font-size: .875rem; color: var(--muted); }
+  button { min-width: 44px; min-height: 44px; justify-self: start; font-weight: 600; }
+  .next { justify-self: end; }
+  button[aria-disabled="true"] { color: var(--muted); opacity: .6; cursor: default; }
+  .settings { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; padding: .625rem 1rem; border-top: 1px solid var(--line); font-size: .875rem; }
+  fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+  legend { float: left; margin-right: 1rem; padding: 0; }
+  .settings label { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; cursor: pointer; }
+  input { margin: 0; accent-color: var(--accent); }
+  .count { margin-left: auto; }
+  select { font: inherit; color: inherit; min-height: 2.25rem; padding-inline: .5rem; border: 1px solid var(--line); border-radius: calc(var(--radius) - 2px); background: var(--paper); }
+  ul { padding: .5rem 1rem; list-style: none; border-top: 1px solid var(--line); font-size: .9375rem; }
+  ul li { display: flex; gap: .75rem; padding-block: .375rem; line-height: 1.4; }
+  b { flex: none; width: 2.25rem; font-weight: 650; color: var(--accent); }
+  .failed b { color: var(--stop); }
+</style>

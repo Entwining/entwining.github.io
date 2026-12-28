@@ -1,0 +1,205 @@
+---
+import Page from '../components/Page.astro';
+import { extras, github, homebrew, projects } from '../projects';
+
+const groups = [
+  {
+    id: 'projects',
+    heading: 'Projects',
+    opens: 'Guide',
+    rows: projects.map(({ id, name, summary, terms }) => ({ id, name, summary, terms, href: '/' + id + '/' })),
+  },
+  {
+    id: 'tools',
+    heading: 'Add-ons',
+    opens: 'GitHub',
+    rows: extras.map(({ name, summary, path, terms }) => ({ id: name, name, summary, terms, href: github + '/' + name + path })),
+  },
+];
+---
+<Page
+  title="Entwining · Tools for working with coding agents"
+  description="Explore Agent Guard, Maskey, Rexume and Sessidx. Check commands, pass credentials to a tool, work with agents in Rex and search past chats."
+>
+  <search>
+    <label class="finder">
+      <input type="search" placeholder="Find a tool" aria-label="Find a tool" autocomplete="off" spellcheck="false" enterkeyhint="go" disabled />
+      <span role="status"></span>
+      <span class="hint move" aria-hidden="true"><kbd>↑</kbd> <kbd>↓</kbd> to move</span>
+      <span class="hint open" aria-hidden="true" hidden><kbd>↵</kbd> to open</span>
+    </label>
+  </search>
+
+  {groups.map(({ id, heading, opens, rows }) => (
+    <section id={id}>
+      <div class="heading"><h2>{heading}</h2><span>{opens}</span></div>
+      <ul>
+        {rows.map(row => (
+          <li>
+            <a id={row.id} href={row.href} data-terms={row.terms}><strong>{row.name}</strong> <span>{row.summary}</span></a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  <p class="empty" hidden>No tools match. Try another word.</p>
+  <a class="install" id={homebrew.name} href={github + '/' + homebrew.name} data-terms={homebrew.summary + ' ' + homebrew.terms}>Install with Homebrew</a>
+</Page>
+
+<script>
+  const field = document.querySelector<HTMLInputElement>('.finder input')!;
+  const status = document.querySelector('[role="status"]')!;
+  const open = document.querySelector<HTMLElement>('.open')!;
+  const empty = document.querySelector<HTMLElement>('.empty')!;
+  const sections = [...document.querySelectorAll<HTMLElement>('main section')];
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-terms]')];
+  let matches = links;
+
+  function filter() {
+    const query = field.value.toLowerCase().trim();
+    const words = query.split(/\s+/);
+    matches = links.filter(link => {
+      const text = [link.id, link.textContent, link.dataset.terms].join(' ').toLowerCase();
+      const row = link.closest('li') ?? link;
+      row.hidden = !words.every(word => text.includes(word));
+      return !row.hidden;
+    });
+    links.forEach(link => link.classList.toggle('first', Boolean(query) && link === matches[0]));
+    for (const section of sections) section.hidden = !section.querySelector('li:not([hidden])');
+    empty.hidden = matches.length > 0;
+    open.hidden = !query || !matches.length;
+    status.textContent = query ? `${matches.length || 'No'} ${matches.length === 1 ? 'match' : 'matches'}` : '';
+  }
+
+  // Arrows move real focus, so Enter, a click and a modified click all follow the same link.
+  document.addEventListener('keydown', event => {
+    if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const current = matches.indexOf(event.target as HTMLAnchorElement);
+    if (event.target !== field && current < 0) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = current + (event.key === 'ArrowDown' ? 1 : -1);
+      if (next >= 0) matches[next]?.focus();
+      else field.focus();
+    } else if (event.key === 'Enter' && event.target === field && field.value.trim()) {
+      matches[0]?.click();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      field.value = '';
+      filter();
+      field.focus();
+    }
+  });
+  field.oninput = filter;
+  // Losing focus would otherwise start the animation again.
+  field.addEventListener('focus', () => field.style.animation = 'none', { once: true });
+  field.disabled = false;
+  filter();
+</script>
+
+<style>
+  search { display: block; margin-top: 1.75rem; }
+  .finder {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 3.125rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--muted);
+    border-radius: var(--radius);
+    background: var(--field);
+    color: var(--muted);
+    cursor: text;
+  }
+  .finder::before { content: '›' / ''; font: 1.25rem/1 var(--mono); color: var(--accent); }
+  .finder:focus-within { border-color: var(--accent); outline: 1px solid var(--accent); outline-offset: 0; }
+  @media (scripting: none) { search { display: none; } }
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 3rem;
+    padding: 0;
+    border: 0;
+    outline: none;
+    font: 1rem/1.125 var(--mono);
+    color: var(--ink);
+    caret-color: var(--accent);
+    background: transparent;
+  }
+  input::placeholder { color: var(--muted); opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    input:placeholder-shown:not(:focus) { animation: type .3s steps(11); }
+  }
+  /* 11ch is the length of the placeholder. */
+  @keyframes type {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 calc(100% - 11ch) 0 0); }
+  }
+  .hint, [role="status"] { flex: none; font-size: .875rem; }
+  [role="status"]:empty { margin-left: -.625rem; }
+  .hint { display: none; }
+  @media (min-width: 44.01rem) and (hover: hover) and (pointer: fine) {
+    input:focus:placeholder-shown ~ .move, input:focus ~ .open { display: block; }
+  }
+  kbd { display: inline-block; min-width: 1.5rem; font: .8125rem/1.5rem var(--mono); text-align: center; border: 1px solid var(--line); border-radius: 4px; }
+  section { margin-top: 1.5rem; }
+  .heading {
+    display: flex;
+    justify-content: space-between;
+    padding: .5rem 1rem;
+    border-bottom: 1px solid var(--line);
+    font-size: .875rem;
+    line-height: 1.22;
+    color: var(--muted);
+  }
+  h2 { font-size: inherit; font-weight: 500; letter-spacing: 0; }
+  ul { padding: 0; list-style: none; }
+  li { border-bottom: 1px solid var(--line); }
+  li a {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 1.5rem;
+    padding: .6875rem 1rem;
+    line-height: 1.45;
+    text-decoration: none;
+  }
+  strong { font-size: 1.0625rem; font-weight: 620; letter-spacing: -.01em; color: var(--ink); }
+  li span { font-size: .9375rem; color: var(--muted); text-wrap: pretty; }
+  li a::after { content: '→' / ''; font: 1rem system-ui, sans-serif; color: var(--muted); }
+  li a[href^="https:"]::after { content: '↗' / ''; font-size: 1rem; }
+  .install {
+    display: flex;
+    align-items: center;
+    gap: .3em;
+    width: fit-content;
+    min-height: 2.75rem;
+    margin-top: 1.25rem;
+    padding-inline: 1rem;
+    font-size: .875rem;
+    text-decoration: none;
+    color: var(--muted);
+  }
+  [data-terms] { border-radius: var(--radius); }
+  [data-terms]:hover { background: var(--hover); }
+  li a:hover strong, li a:hover::after { color: var(--accent); }
+  [data-terms]:focus-visible { outline-offset: -2px; }
+  /* The match Enter opens while focus is still in the field. It's filled, so only real focus has a ring. */
+  :global(body:has(input:focus)) .first {
+    background: var(--prompt);
+    /* Shows only in forced colors, which drop the fill. */
+    outline: 1px dashed transparent;
+    outline-offset: -2px;
+  }
+  :global(body:has(input:focus)) .first strong,
+  :global(body:has(input:focus)) .first::after,
+  [data-terms]:focus-visible::after { color: var(--accent); }
+  .empty { padding: 2rem 1rem; }
+  @media (max-width: 44rem) {
+    search { margin-top: 1rem; }
+    .finder, .heading, li a, .install { padding-inline: .75rem; }
+    li a { grid-template-columns: minmax(0, 1fr) auto; }
+    li a::after { grid-area: 1 / 2; }
+    li span { grid-area: 2 / 1 / auto / -1; margin-top: .125rem; }
+  }
+</style>

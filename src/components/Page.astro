@@ -1,0 +1,93 @@
+---
+import '../style.css';
+import headingFont from '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url';
+import { github, type projects } from '../projects';
+
+interface Props {
+  title: string;
+  description: string;
+  product?: typeof projects[number];
+  markdown?: string;
+}
+
+const { title, description, product, markdown } = Astro.props;
+const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site);
+const repo = product ? github + '/' + product.id : github;
+const card = product?.card ?? 'https://github.com/user-attachments/assets/b1894833-a36b-4fe1-9c0a-7fab84a574f7';
+const imageAlt = product
+  ? product.name + ' ' + product.summary
+  : 'Entwining tools for coding agents. Rexume, Sessidx, Agent Guard and Maskey.';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
+    {markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
+    <link rel="preload" href={headingFont} as="font" type="font/woff2" crossorigin />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Entwining" />
+    {canonical && (
+      <>
+        <link rel="canonical" href={canonical} />
+        <meta property="og:url" content={canonical} />
+        <meta property="og:image" content={card} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={imageAlt} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
+    <script is:inline>
+      try {
+        document.documentElement.style.colorScheme = localStorage.getItem('theme') || '';
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <div class="wrap">
+        <div class="identity">
+          <a class="brand" href="/">
+            <img src="/entwining.svg" width="40" height="40" alt="" /><span>Entwining</span>
+          </a>
+          {!product && <h1>Tools for working with coding agents</h1>}
+        </div>
+        <a class="repo" href={repo} aria-label={product ? product.name + ' repo on GitHub' : 'Entwining on GitHub'}>{product ? 'Repo' : 'GitHub'}</a>
+        <button id="theme" hidden aria-label="Dark mode" title="Toggle dark mode">
+          <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <path fill="currentColor" d="M10 2a8 8 0 0 0 0 16Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main id={product ? undefined : 'main'} tabindex="-1" class="wrap"><slot /></main>
+    <script>
+      const toggle = document.querySelector<HTMLButtonElement>('#theme')!;
+      const root = document.documentElement;
+      const preference = matchMedia('(prefers-color-scheme: dark)');
+      function update() {
+        const dark = root.style.colorScheme ? root.style.colorScheme === 'dark' : preference.matches;
+        toggle.setAttribute('aria-pressed', String(dark));
+      }
+      update();
+      preference.addEventListener('change', update);
+      toggle.hidden = false;
+      toggle.onclick = () => {
+        root.style.colorScheme = toggle.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark';
+        update();
+        try {
+          localStorage.setItem('theme', root.style.colorScheme);
+        } catch {}
+      };
+    </script>
+  </body>
+</html>
