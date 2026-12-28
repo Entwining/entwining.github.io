@@ -1,0 +1,237 @@
+---
+import Example from '../components/Example.astro';
+import Gallery from '../components/Gallery.astro';
+import Page from '../components/Page.astro';
+import { guidePaths, guides, type Guide } from '../guides';
+import { projects } from '../projects';
+
+export const getStaticPaths = guidePaths;
+
+interface Props {
+  guide: Guide;
+}
+
+const { path, title, description, lead, demo, page } = Astro.props.guide;
+const [id, nested] = path.split('/');
+const product = projects.find(project => project.id === id)!;
+const childOf = (parent: string) => guides.find(({ path }) => path.startsWith(parent + '/'));
+const child = childOf(path);
+const { Content } = page;
+const entries = [
+  { slug: demo.id, text: demo.title },
+  ...page.getHeadings().filter(({ depth }) => depth === 2),
+];
+---
+<Page
+  title={[nested && title, product.name, 'Entwining'].filter(Boolean).join(' · ')}
+  description={description}
+  product={product}
+  markdown={'/' + path + '.md'}
+>
+  <div class="reading">
+    <nav class="tree" aria-labelledby="tree-label">
+      <p class="label" id="tree-label">Guides</p>
+      <ul>
+        {projects.map(({ id, name }) => {
+          const nestedGuide = childOf(id);
+          return (
+            <li>
+              <a href={'/' + id + '/'} aria-current={path === id ? 'page' : undefined}>{name}</a>
+              {nestedGuide && <a class="sub" href={'/' + nestedGuide.path + '/'} aria-current={path === nestedGuide.path ? 'page' : undefined}>{nestedGuide.title}</a>}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Projects</a></li>
+        {nested && <li><a href={'/' + id + '/'}>{product.name}</a></li>}
+      </ol>
+    </nav>
+    <nav class="toc" aria-labelledby="toc-label">
+      <p class="label" id="toc-label">On this page</p>
+      <ul>{entries.map(({ slug, text }) => <li><a href={'#' + slug}>{text}</a></li>)}</ul>
+    </nav>
+    <div class="intro" id="main" tabindex="-1">
+      <h1>{title}</h1>
+      <p class="lead">{lead}</p>
+    </div>
+    {child && <p class="walkthrough"><a class="onward" href={'/' + child.path + '/'}>{child.title}</a></p>}
+    <article>
+      <h2 id={demo.id}>{demo.title}</h2>
+      <p>{demo.intro.split('`').map((text, i) => i % 2 ? <code>{text}</code> : text)}</p>
+      <div class="demo">{demo.steps.length ? <Example demo={demo} /> : <Gallery />}</div>
+      <Content />
+    </article>
+    <nav class="ends" aria-label="Previous and next">
+      <a class="back" href={nested ? '/' + id + '/' : '/'}>{nested ? product.name : 'All projects'}</a>
+      {child && <a class="onward" href={'/' + child.path + '/'}>{child.title}</a>}
+    </nav>
+  </div>
+</Page>
+
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+  const headings = links.map(link => document.getElementById(link.hash.slice(1))!);
+  const root = document.documentElement;
+
+  function track() {
+    const padding = parseFloat(getComputedStyle(root).scrollPaddingTop);
+    const max = root.scrollHeight - root.clientHeight;
+    const tops = headings.map(heading => heading.getBoundingClientRect().top);
+    // Links near the end of a page can all lead to its last scroll position. There, the address tells them apart.
+    const linked = links.findIndex(link => link.hash === location.hash);
+    const arrived = linked >= 0 && Math.abs(Math.min(max, scrollY + tops[linked] - padding) - scrollY) < 2;
+    // Otherwise the reading line moves from top to bottom with the page, so every section gets its turn.
+    const line = root.clientHeight * scrollY / Math.max(1, max);
+    const current = arrived ? linked : tops.findLastIndex(top => top <= line);
+    links.forEach((link, i) => {
+      if (i === current) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  addEventListener('scroll', track, { passive: true });
+  addEventListener('resize', track);
+  addEventListener('hashchange', track);
+  track();
+
+  if (navigator.clipboard?.writeText) {
+    for (const block of document.querySelectorAll<HTMLElement>('article > pre, article > blockquote')) {
+      const text = block.textContent.trim();
+      const button = document.createElement('button');
+      let reset: number;
+      button.textContent = 'Copy';
+      button.ariaLive = 'polite';
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = 'Copied';
+        } catch {
+          button.textContent = 'Copy failed';
+        }
+        clearTimeout(reset);
+        reset = window.setTimeout(() => button.textContent = 'Copy', 2000);
+      };
+      block.append(button);
+    }
+  }
+</script>
+
+<style>
+  .reading {
+    display: grid;
+    grid-template:
+      'tree crumbs toc' auto
+      'tree intro toc' auto
+      'tree article toc' auto
+      'tree ends toc' 1fr
+      / 11rem minmax(0, 40rem) 11rem;
+    justify-content: space-between;
+    column-gap: 3rem;
+    padding-block: var(--inset) 3rem;
+  }
+  .tree { grid-area: tree; }
+  .crumbs { grid-area: crumbs; }
+  .intro { grid-area: intro; view-transition-name: intro; }
+  .toc { grid-area: toc; }
+  article { grid-area: article; view-transition-name: article; }
+  .tree, .toc { align-self: start; font-size: .875rem; line-height: 1.35; color: var(--muted); }
+  .tree a, .toc a, .crumbs a { display: block; text-decoration: none; }
+  ul, ol { padding: 0; list-style: none; }
+  .label { padding-block: .25rem .5rem; font-size: .8125rem; line-height: 1.35; color: var(--muted); }
+  .tree .label { padding-inline: .625rem; }
+  .tree a { padding: .4375rem .625rem; border-radius: var(--radius); font-size: .9375rem; color: var(--body); }
+  .tree .sub { padding-left: 1.375rem; font-size: .875rem; color: var(--muted); }
+  .tree a:hover { background: var(--hover); }
+  .tree [aria-current] { background: var(--prompt); color: var(--ink); }
+  .toc a { padding: .375rem 0 .375rem .75rem; border-left: 2px solid var(--line); }
+  .toc a:hover { color: var(--accent); }
+  .toc [aria-current] { border-color: var(--accent); color: var(--ink); }
+  .crumbs ol { display: flex; font-size: .875rem; color: var(--muted); }
+  .crumbs a { padding-block: .25rem .5rem; line-height: 1.35; }
+  .crumbs a:hover { text-decoration: underline; }
+  .crumbs li { display: flex; }
+  .crumbs li + li::before { content: '/' / ''; margin-inline: .5rem; padding-block: .25rem .5rem; line-height: 1.35; }
+  h1 { font-weight: 620; }
+  .lead { margin-top: .75rem; font-size: 1.1875rem; line-height: 1.5; color: var(--ink); }
+  .demo { margin-top: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: clip; }
+  article :global(h2) { margin-top: 2.5rem; }
+  article :global(h2:target) { color: var(--accent); }
+  article > :global(p) { margin-top: .75rem; font-size: 1.0625rem; }
+  article > .demo + :global(p) { margin-top: 1.125rem; }
+  article :global(p code) { padding: .05em .25em; border-radius: 3px; color: var(--ink); background: var(--panel); font-size: .88em; }
+  article > :global(pre), article > :global(blockquote) {
+    position: relative;
+    margin-top: 1rem;
+    padding: 1rem 5rem 1rem 1rem;
+    border-radius: var(--radius);
+  }
+  article > :global(pre) { background: var(--panel); font-size: .90625rem; line-height: 1.7; white-space: pre-wrap; }
+  article > :global(blockquote) { background: var(--prompt); font-size: 1rem; }
+  article :global(blockquote p) { color: var(--ink); }
+  article :global(blockquote code) { background: transparent; padding: 0; }
+  article > :global(:is(pre, blockquote) > button) {
+    position: absolute;
+    top: .25rem;
+    right: .25rem;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: .625rem;
+    font: 600 .8125rem 'DM Sans', system-ui, sans-serif;
+    color: var(--muted);
+  }
+  .walkthrough { display: none; }
+  .ends {
+    grid-area: ends;
+    align-self: start;
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    margin-top: 2.5rem;
+    padding-top: .5rem;
+    border-top: 1px solid var(--line);
+    line-height: 1.35;
+  }
+  .back, .onward { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; text-decoration: none; }
+  .back { flex: none; }
+  .ends .onward { text-align: right; text-wrap: balance; }
+  .back::before, .onward::after { font: 1rem system-ui, sans-serif; color: var(--muted); }
+  .back::before { content: '←' / ''; }
+  .onward::after { content: '→' / ''; }
+  :is(.back, .onward):hover::before, :is(.back, .onward):hover::after { color: inherit; }
+  @media (min-width: 54.01rem) and (min-height: 40rem) {
+    /* Matches where each list starts, so it holds still from the first scroll. */
+    .tree, .toc { position: sticky; top: calc(var(--bar) + var(--inset)); }
+  }
+  @media (max-width: 72rem) {
+    .reading {
+      grid-template:
+        'tree crumbs' auto
+        'tree intro' auto
+        'tree toc' auto
+        'tree article' auto
+        'tree ends' 1fr
+        / 11rem minmax(0, 40rem);
+      justify-content: start;
+    }
+    .toc { position: static; margin-top: 1.25rem; border-block: 1px solid var(--line); }
+    .toc, .toc ul { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.25rem; }
+    .toc .label { padding: 0; }
+    .toc a { display: flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; }
+    .toc [aria-current] { color: inherit; }
+  }
+  @media (max-width: 54rem) {
+    .reading {
+      grid-template: 'crumbs' 'intro' 'toc' 'walkthrough' 'article' 'ends' / minmax(0, 1fr);
+      padding-block: .5rem 2.5rem;
+    }
+    .tree { display: none; }
+    .walkthrough { display: block; grid-area: walkthrough; }
+    .crumbs a, .crumbs li + li::before { padding-block: .75rem; }
+    h1 { font-size: 1.625rem; }
+    .lead { font-size: 1.125rem; }
+    article > :global(p) { font-size: 1rem; }
+  }
+</style>

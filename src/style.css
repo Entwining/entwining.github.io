@@ -16,26 +16,49 @@
   color-scheme: light dark;
   --white: #f6f3ec;
   --forest: #214b3c;
-  --sage: #6d9e84;
   --paper: light-dark(var(--white), #151a17);
   --ink: light-dark(#1b2621, var(--white));
   --body: light-dark(#37423c, #d5d9d3);
-  --muted: light-dark(#5a665f, #a9b3ac);
+  --muted: light-dark(#526058, #b2bcb5);
   --line: light-dark(#d2d1c5, #3a443e);
   --panel: light-dark(#eae7dc, #1f2723);
   --accent: light-dark(var(--forest), #a3c9b3);
   --prompt: light-dark(#dce7dd, #22382d);
   --highlight: light-dark(#c9dccf, #355a48);
+  --field: light-dark(#fffefa99, #0f131180);
+  --hover: light-dark(#214b3c12, #ffffff0d);
+  --stop: light-dark(#a5362a, #ffa193);
+  --radius: 6px;
+  --bar: 0rem;
+  --inset: 2.5rem;
+  --backdrop:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E") 0 0 / 200px 200px,
+    radial-gradient(ellipse 65% 60% at 78% 0%, light-dark(#dce7dd, #2b3b32), transparent) 0 0 / 100% 100lvh no-repeat,
+    radial-gradient(ellipse 50% 45% at 100% 100%, light-dark(#eee3ce, #2f2a25), transparent) 0 0 / 100% 100lvh no-repeat,
+    var(--paper);
   --mono: 'JetBrains Mono', monospace;
   font-family: 'DM Sans', system-ui, sans-serif;
   color: var(--ink);
   background: var(--paper);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
+  scroll-padding-top: calc(var(--bar) + 1.5rem);
+}
+
+/* Frosted grain. The sticky header repeats it at the same size and origin, so the two join without a seam. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--backdrop);
 }
 
 * { box-sizing: border-box; }
-body, h1, h2, p, figure, pre, blockquote, dl, dd { margin: 0; }
+[hidden] { display: none !important; }
+body, h1, h2, p, pre, blockquote, dl, dd, ol, ul { margin: 0; }
 body { min-height: 100svh; display: flex; flex-direction: column; }
 main { flex: 1; }
 .wrap { width: min(68rem, 90%); margin-inline: auto; }
@@ -49,28 +72,23 @@ a[href^="https:"]::after { content: ' ↗' / ''; font: .875em system-ui, sans-s
 button { cursor: pointer; font: inherit; padding: 0; background: none; border: 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 ::selection { color: var(--paper); background: var(--accent); }
-.skip { position: absolute; top: -5rem; padding: 10px; background: var(--paper); z-index: 1; }
+.skip { position: absolute; top: -5rem; padding: 10px; background: var(--paper); z-index: 2; }
 .skip:focus { top: 0; }
-header, header nav, .brand, footer { display: flex; align-items: center; }
-header { min-height: 5.5rem; border-bottom: 2px solid var(--accent); }
-.brand {
-  width: 23%;
-  margin-left: -.65rem;
-  gap: .1rem;
-  font-size: 1.25rem;
-  font-weight: 650;
-  letter-spacing: -.03em;
-}
-header h1 { margin-left: .65rem; font-size: 1.1875rem; font-weight: 430; letter-spacing: -.015em; }
-nav, footer { font-size: .9375rem; }
-header nav { margin-left: auto; gap: 1.75rem; align-self: stretch; }
-header nav a { display: flex; align-items: center; align-self: stretch; }
-header a, nav a, footer a { text-decoration: none; }
-header [aria-current] { box-shadow: 0 2px var(--sage); }
-#theme { width: 44px; height: 44px; margin-inline: -.75rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+header .wrap, .brand { display: flex; align-items: center; }
+header .wrap { min-height: 4rem; gap: 1.25rem; }
+.identity { display: flex; align-items: baseline; gap: .75rem; }
+.brand { margin-left: -.25rem; gap: .3rem; font-size: 1.25rem; font-weight: 650; letter-spacing: -.03em; }
+/* The dark green shape needs a light ground. Trimming 4px of the image's own margin lines the tile up with the page edge. */
+.brand img { background: light-dark(transparent, var(--white)); clip-path: inset(4px round var(--radius)); }
+/* As tall as the mark, so the name stays centered on it and the tagline can share the name's baseline. */
+.brand span { align-self: baseline; line-height: 40px; }
+header h1 { font-size: .8125rem; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+header a { text-decoration: none; }
+.repo { margin-left: auto; padding-block: .75rem; font-size: .9375rem; }
+#theme { width: 44px; height: 44px; margin-right: -.75rem; }
 #theme svg { display: block; margin: auto; }
 #theme[aria-pressed="true"] svg { transform: rotate(180deg); }
-footer { padding-block: 1.5rem; border-top: 1px solid var(--line); justify-content: space-between; color: var(--muted); }
 a:hover, button:hover { color: var(--accent); text-decoration-color: currentColor; }
 h1, h2 { font-weight: 510; text-wrap: balance; line-height: 1.22; letter-spacing: -.028em; }
 h1 { font-size: 1.875rem; }
@@ -80,22 +98,49 @@ p a { color: var(--ink); }
 code, pre { font-family: var(--mono); overflow-wrap: anywhere; font-variant-ligatures: none; }
 mark { color: var(--ink); background: var(--highlight); }
 
-/* Tasks and prompts for an agent. Commands to run yourself use Code.astro. */
-.task, blockquote { color: var(--ink); background: var(--prompt); }
-.task::before, blockquote::before { content: '›' / ''; font-family: var(--mono); color: var(--accent); }
+/* Between two guides, the new title and text fade in and everything else swaps at once. Every page opts in, because the browser reports an error when only one side does. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+:root { view-transition-name: none; }
+/* Named only to stay above the text that passes beneath it. */
+header { view-transition-name: header; }
+/* Links outside the fading text keep working during the fade. */
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation: none; }
+::view-transition-old(*) { display: none; }
+::view-transition-new(*) { animation: appear 140ms ease-out; }
+/* An only child has no counterpart on the old page, as when arriving from the directory. */
+::view-transition-new(header), ::view-transition-new(*):only-child { animation: none; }
+@keyframes appear { from { opacity: 0; } }
 
+@media (hover: hover) and (pointer: fine) {
+  /* Short pages rebound at both ends and carry the whole layout with them. */
+  :root { overscroll-behavior-y: none; }
+}
+@media (min-width: 54.01rem) and (min-height: 40rem) {
+  :root { --bar: 4rem; }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--backdrop);
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 1rem;
+    pointer-events: none;
+    background: var(--backdrop);
+    background-position: 0 calc(-1 * var(--bar));
+    mask-image: linear-gradient(#000, transparent);
+  }
+}
 @media (max-width: 54rem) {
   .wrap { width: min(100% - 2.25rem, 40rem); }
-  header { flex-wrap: wrap; min-height: 3.75rem; }
-  header h1 { order: 1; margin: 0 0 .9rem; width: 100%; font-size: 1rem; }
-  header nav, footer { gap: 1rem; font-size: .875rem; }
-  header nav { min-height: 3.75rem; }
-  header [aria-current], header nav span { display: none; }
-  .brand { width: auto; font-size: 1.125rem; margin-left: -.55rem; }
-  .brand img { width: 40px; height: 40px; }
-}
-@media (max-width: 22rem) {
-  header nav { gap: .75rem; }
-  .brand { font-size: 1rem; }
-  .brand img { width: 34px; height: 34px; }
+  header .wrap { flex-wrap: wrap; min-height: 3.75rem; gap: 0 1rem; }
+  .identity { display: contents; }
+  header h1 { order: 1; width: 100%; margin-block: -.25rem .75rem; padding-left: 2.55rem; }
+  .brand { font-size: 1.125rem; }
 }

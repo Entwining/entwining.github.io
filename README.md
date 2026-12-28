@@ -1,6 +1,8 @@
 # Entwining
 
-The directory introduces Rexume, Sessidx, Agent Guard and Maskey through short guides. Link to the product repositories for full setup instructions and version requirements.
+The directory introduces Agent Guard, Maskey, Rexume and Sessidx through short guides. Link to the product repositories for full setup instructions and version requirements.
+
+Each guide in `src/guides/` is one Markdown file, and `src/demos.ts` holds its interactive example. A build turns both into the page and a Markdown copy for agents, such as `/rexume.md`, and lists the copies in `/llms.txt`. Quote real output or recordings in an example. If you have to make one up, as for Maskey, follow documented behavior and say on the page that it’s made up.
 
 Use Node.js 22.23.4 or later and npm. Run `npm ci` and `npm run dev` to work locally. To check the static output in `dist/`, run `npm run build` followed by `npm run preview`.
 
