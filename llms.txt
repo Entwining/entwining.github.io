@@ -1,0 +1,30 @@
+# Entwining
+
+> Tools for working with coding agents. Each guide below is plain Markdown. The linked repositories hold the full documentation.
+
+## Projects
+
+- [Agent Guard](https://github.com/Entwining/agent-guard) checks shell commands before agents run them on macOS.
+- [Maskey](https://github.com/Entwining/maskey) passes a saved token to a command on your Mac.
+- [Rexume](https://github.com/Entwining/rexume) lets one agent hand work to others in the Rex terminal.
+- [Sessidx](https://github.com/Entwining/sessidx) searches past chats with coding agents on your Mac.
+
+## Install
+
+- [homebrew-tap](https://github.com/Entwining/homebrew-tap) installs any of the four tools on an Apple silicon Mac.
+
+## Guides
+
+- [Agent Guard](https://entwining.github.io/agent-guard.md): Pick a command an agent might run and see how Agent Guard responds. Learn how to install the hook on macOS and where its checks end.
+- [Maskey](https://entwining.github.io/maskey.md): Give GitHub CLI a token for one command with Maskey on macOS. See what your agent sees when a program prints, encodes or saves it.
+- [Rexume](https://entwining.github.io/rexume.md): Ask Claude Code to split a gallery bug between Codex and Pi in Rex. Get the fix and test results back in the chat where you started.
+- [Give two agents the same bug](https://entwining.github.io/rexume/first-task.md): Follow a gallery bug that two passing tests miss. Then have Codex find the cause while Pi writes the test that catches it.
+- [Sessidx](https://entwining.github.io/sessidx.md): Search local agent history on your Mac with Sessidx. Pick the search result that explains a switch from Redis to SQLite.
+- [Trace a commit back to the decision](https://entwining.github.io/sessidx/find-a-decision.md): Work out what to do with each kind of Sessidx result, open the exact record and check whether the original reason still applies.
+
+## Add-ons
+
+- [claude-marketplace](https://github.com/Entwining/claude-marketplace/blob/main/plugins/preallow/README.md#before-installing) has preallow, which can approve blocked calls in Claude Code without asking you.
+- [pi-extensions](https://github.com/Entwining/pi-extensions#extensions) adds a sandbox, timeouts and quoted selections to Pi.
+- [renovate-config](https://github.com/Entwining/renovate-config#group-dependency-updates) groups routine updates and merges them once checks pass.
+- [rex-plugins](https://github.com/Entwining/rex-plugins#plugins) quotes selections, confirms closing and shows agent usage in Rex.
