@@ -1,0 +1,73 @@
+name: Refresh the tool directory
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      SITE: https://entwining.github.io
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: npm test
+      - run: npm run build -- --site "$SITE"
+      - run: node --test dist/examples/gallery.test.mjs
+      - name: Compare the build with the published site
+        id: compare
+        shell: bash
+        working-directory: dist
+        run: |
+          digest=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
+          echo "${digest%% *}" > build.sha256
+          status=$(curl -sS --max-time 30 --retry 2 -o "$RUNNER_TEMP/previous" -w '%{http_code}' "$SITE/build.sha256?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT")
+          case "$status" in
+            200) if cmp -s build.sha256 "$RUNNER_TEMP/previous"; then exit 0; fi ;;
+            404) ;; # First deployment
+            *) echo "Unexpected HTTP $status for build.sha256" >&2; exit 1 ;;
+          esac
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.compare.outputs.changed == 'true'
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

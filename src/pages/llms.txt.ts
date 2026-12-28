@@ -1,6 +1,10 @@
 import type { APIRoute } from 'astro';
 import { guides } from '../guides';
-import { extras, github, homebrew, projects } from '../projects';
+import { extras, projects, repoLink } from '../projects';
+
+function list(rows: typeof projects) {
+  return rows.map(({ id, name, summary }) => `- [${name}](${repoLink(id)}) ${summary}`.trimEnd()).join('\n');
+}
 
 export const GET: APIRoute = ({ site }) => new Response(`# Entwining
 
@@ -8,11 +12,7 @@ export const GET: APIRoute = ({ site }) => new Response(`# Entwining
 
 ## Projects
 
-${projects.map(({ id, name, summary }) => `- [${name}](${github}/${id}) ${summary}`).join('\n')}
-
-## Install
-
-- [${homebrew.name}](${github}/${homebrew.name}) ${homebrew.summary}
+${list(projects)}
 
 ## Guides
 
@@ -20,5 +20,5 @@ ${guides.map(({ path, title, description }) => `- [${title}](${site?.origin ?? '
 
 ## Add-ons
 
-${extras.map(({ name, summary, path }) => `- [${name}](${github}/${name}${path}) ${summary}`).join('\n')}
+${list(extras)}
 `);

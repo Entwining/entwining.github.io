@@ -3,7 +3,6 @@ import Example from '../components/Example.astro';
 import Gallery from '../components/Gallery.astro';
 import Page from '../components/Page.astro';
 import { guidePaths, guides, type Guide } from '../guides';
-import { projects } from '../projects';
 
 export const getStaticPaths = guidePaths;
 
@@ -13,6 +12,9 @@ interface Props {
 
 const { path, title, description, lead, demo, page } = Astro.props.guide;
 const [id, nested] = path.split('/');
+const projects = guides
+  .filter(guide => !guide.path.includes('/'))
+  .map(guide => ({ id: guide.path, name: guide.title }));
 const product = projects.find(project => project.id === id)!;
 const childOf = (parent: string) => guides.find(({ path }) => path.startsWith(parent + '/'));
 const child = childOf(path);
