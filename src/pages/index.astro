@@ -14,16 +14,26 @@ const tools = [
   title="Entwining · Tools for working with coding agents"
   description="Explore Rexume, Sessidx, Agent Guard and Maskey. Work with agents in Rex, search past chats, check commands and pass credentials to a tool."
 >
-  {projects.map(({ id, name, summary, task, path }, row) => (
-    <section class="project" id={id}>
-      <div class="sentence">
-        <h2><a href={'/' + id + '/'}>{name}</a></h2>{' '}
-        <p>{summary}</p>
-      </div>
-      <a class="task" href={'/' + id + '/' + path} style={{ '--length': task.length, '--row': row }}><span>{task}</span></a>
-      <a class="source" href={github + '/' + id} aria-label={name + ' on GitHub'}>GitHub</a>
-    </section>
-  ))}
+  <div class="directory">
+    <label class="finder">
+      <span class="prompt" aria-hidden="true">›</span>
+      <input type="search" placeholder="Find a project" aria-label="Find a project" autocomplete="off" spellcheck="false" enterkeyhint="go" disabled />
+      <span class="hint" aria-hidden="true">Find a project</span>
+      <span class="keys" aria-hidden="true"><kbd>/</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>↵</kbd></span>
+    </label>
+    <output></output>
+    <p class="empty" hidden>No matching projects</p>
+    {projects.map(({ id, name, summary, task, path }) => (
+      <section class="project" id={id}>
+        <div class="sentence">
+          <h2><a href={'/' + id + '/'}>{name}</a></h2>{' '}
+          <p>{summary}</p>
+        </div>
+        <a class="task" href={'/' + id + '/' + path}><span>{task}</span></a>
+        <a class="source" href={github + '/' + id} aria-label={name + ' on GitHub'}>GitHub</a>
+      </section>
+    ))}
+  </div>
 
   <section id="tools">
     <h2>Plugins, packages and presets</h2>
@@ -39,53 +49,157 @@ const tools = [
   </section>
 </Page>
 
+<script>
+  const field = document.querySelector<HTMLInputElement>('.finder input')!;
+  const status = document.querySelector('output')!;
+  const empty = document.querySelector<HTMLElement>('.empty')!;
+  const rows = [...document.querySelectorAll<HTMLElement>('.project')];
+  let matches = rows;
+  let current = 0;
+
+  function select(index: number) {
+    current = index;
+    rows.forEach(row => row.classList.toggle('chosen', row === matches[index]));
+    const row = matches[index];
+    status.value = row ? row.querySelector('h2')!.textContent + ' · ' + row.querySelector('.task')!.textContent : empty.textContent;
+  }
+
+  function filter() {
+    const words = field.value.toLowerCase().trim().split(/\s+/);
+    matches = rows.filter(row => {
+      const text = row.id + ' ' + row.textContent.toLowerCase();
+      row.hidden = !words.every(word => text.includes(word));
+      return !row.hidden;
+    });
+    empty.hidden = matches.length > 0;
+    select(0);
+  }
+
+  field.oninput = filter;
+  field.onkeydown = event => {
+    if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      field.value = '';
+      filter();
+      field.blur();
+    } else if (event.key === 'Enter') {
+      matches[current]?.querySelector<HTMLAnchorElement>('.task')!.click();
+    } else if (matches.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+      event.preventDefault();
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      select((current + step + matches.length) % matches.length);
+    }
+  };
+  document.addEventListener('keydown', event => {
+    if (event.key !== '/' || event.target === field || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+    event.preventDefault();
+    field.focus();
+  });
+  field.disabled = false;
+  if (field.value) filter();
+  field.onfocus = () => select(current);
+</script>
+
 <style>
+  .directory {
+    margin-top: 2rem;
+    border-radius: 1rem;
+    overflow: clip;
+    box-shadow: 0 1rem 3rem -1rem #132e211a;
+    border: 1px solid var(--line);
+  }
+  .finder {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    align-items: center;
+    gap: 1ch;
+    color: #fffdf5;
+    background:
+      radial-gradient(ellipse 52% 220% at 70% -90%, #829781, transparent),
+      radial-gradient(ellipse 30% 170% at 95% 130%, #62584d, transparent),
+      #172521;
+    padding: 1.85rem 2rem;
+    font: 450 clamp(1rem, 2.2vw, 1.65rem)/1.4 var(--mono);
+    cursor: text;
+  }
+  .finder::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: .14;
+  }
+  .finder:focus-within { border-radius: 1rem 1rem 0 0; outline: 2px solid #caecce; outline-offset: -5px; }
+  .project[hidden] { display: none; }
+  output { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  @media (scripting: none) { .finder { display: none; } }
+  .prompt { color: #b1d9ba; font-size: 1.25em; }
+  input, .hint { grid-area: 1 / 2; }
+  input { color: inherit; font: inherit; border: 0; padding: 0; background: transparent; min-width: 0; outline: none; }
+  input::placeholder { color: transparent; }
+  .hint { width: 14ch; white-space: nowrap; overflow: clip; pointer-events: none; box-sizing: content-box; border-right: .52em solid #bee1c6; }
+  input:focus + .hint, input:not(:placeholder-shown) + .hint { visibility: hidden; }
+  input:focus::placeholder { color: #c6d1cc; }
+  @media (prefers-reduced-motion: no-preference) {
+    .hint { animation: type .75s steps(14); }
+  }
+  @keyframes type { from { width: 0; } }
+  .keys { display: flex; gap: .4rem; }
+  kbd {
+    font: 1rem/1.7 var(--mono);
+    width: 1.75rem;
+    text-align: center;
+    border: 1px solid #ffffff52;
+    border-radius: .3rem;
+    background: #10241d4d;
+  }
+  .project, .empty { padding-inline: 2rem; }
+  .empty { padding-block: 2rem; }
   .project {
     display: grid;
-    grid-template-columns: 1fr 22rem auto;
+    grid-template-columns: 1fr 20rem auto;
     align-items: center;
     column-gap: 2rem;
-    padding-block: 1.5rem;
-    border-bottom: 1px solid var(--line);
+    padding-block: 1.25rem;
+    background: light-dark(#fffef966, #fffefa04);
+  }
+  .project + .project { border-top: 1px solid var(--line); }
+  .directory:has(input:focus) .chosen, .project:focus-within {
+    background: var(--prompt);
+    box-shadow: inset 4px 0 var(--accent);
   }
   .sentence {
-    max-width: 31rem;
-    font-size: 1.5rem;
-    line-height: 1.35;
-    letter-spacing: -.02em;
+    max-width: 30rem;
+    font-size: 1.25rem;
+    line-height: 1.4;
+    letter-spacing: -.015em;
     text-wrap: balance;
   }
   .project h2, .project p { display: inline; font-size: inherit; line-height: inherit; letter-spacing: inherit; }
   .project h2 { font-weight: 680; }
   .project h2 a { color: var(--accent); text-decoration: none; }
   .task {
-    position: relative;
-    overflow: clip;
     display: flex;
     align-items: center;
     gap: 1ch;
-    min-height: 3rem;
-    padding: .25rem 1rem;
-    border: 1px solid var(--sage);
+    min-height: 2.75rem;
     font: .9375rem/1.5 var(--mono);
-    font-variant-ligatures: none;
+    letter-spacing: -.02em;
+    color: var(--accent);
+    background: transparent;
     text-decoration: none;
   }
-  .task span::after {
-    content: '';
-    position: absolute;
-    width: 2px;
-    height: 1.4em;
-    margin-left: .2ch;
-    background: var(--accent);
-    opacity: 0;
-  }
-  /* Important declarations override a running animation without restarting it afterwards. */
-  .task:is(:hover, :focus-visible) span::after { opacity: 1 !important; transform: none !important; }
+  .task span { text-decoration: underline; text-decoration-color: var(--sage); }
+  .task::before { font-size: 1.2em; }
   .source { width: fit-content; font-size: .9375rem; line-height: 1.45; white-space: nowrap; color: var(--muted); text-decoration: none; }
   .project .source { padding-block: .8rem; }
-  .source:hover, .project h2 a:hover, .task:hover span { text-decoration: underline; }
+  .source:hover, .project h2 a:hover { text-decoration: underline; }
   .source:hover { color: var(--accent); }
+  .task:hover span { text-decoration-thickness: 2px; }
   #tools { padding-block: clamp(2.75rem, 5vw, 4rem) 3rem; }
   #tools h2 { padding-bottom: 1rem; border-bottom: 1px solid var(--accent); }
   dl div {
@@ -101,7 +215,7 @@ const tools = [
   dd { color: var(--body); text-wrap: pretty; }
   dd:last-child { justify-self: end; }
   @media (max-width: 60rem) {
-    .project { grid-template-columns: 1fr auto; gap: .75rem; padding-block: 1.25rem; }
+    .project { grid-template-columns: 1fr auto; gap: .5rem .75rem; padding-block: 1rem .65rem; }
     .sentence { grid-column: 1 / -1; }
     dl div { grid-template-columns: 23% 1fr auto; }
   }
@@ -111,17 +225,12 @@ const tools = [
     #tools h2 { font-size: 1.1875rem; }
   }
   @media (max-width: 30rem) {
-    .project { gap: .625rem .75rem; padding-block: 1.125rem; }
-    .sentence { font-size: 1.25rem; }
-    .task { min-height: 2.75rem; padding-inline: .625rem; font-size: .8125rem; line-height: 1.35; }
+    .directory { margin: 1rem -.5rem 0; border-radius: .75rem; }
+    .finder { padding: 1rem .8rem; }
+    .keys { display: none; }
+    .project { padding: .875rem .75rem .5rem; gap: .125rem .375rem; }
+    .sentence { font-size: 1.125rem; }
+    .task { font-size: .8125rem; line-height: 1.35; }
     .project .source { font-size: .8125rem; }
-  }
-  /* The caret passes over text that is already visible. This column fits each task on one line. */
-  @media (min-width: 60.01rem) and (prefers-reduced-motion: no-preference) {
-    .task span::after { animation: type .7s steps(var(--length)) calc(.3s + var(--row) * .4s); }
-  }
-  @keyframes type {
-    from { opacity: 1; transform: translateX(calc(var(--length) * -1ch)); }
-    99% { opacity: 1; transform: none; }
   }
 </style>
