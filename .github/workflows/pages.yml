@@ -25,10 +25,10 @@ jobs:
       ASTRO_TELEMETRY_DISABLED: '1'
       SITE: https://entwining.github.io
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
@@ -52,7 +52,7 @@ jobs:
             *) echo "Unexpected HTTP $status for build.sha256" >&2; exit 1 ;;
           esac
           echo "changed=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: steps.compare.outputs.changed == 'true'
         with:
           path: dist
@@ -69,5 +69,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: deployment
